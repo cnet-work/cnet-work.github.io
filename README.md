@@ -24,11 +24,13 @@
 - [x] האתר באוויר: https://cnet-work.github.io/ (ארגון cnet-work)
 - [x] פרויקט Supabase (פרנקפורט), `schema.sql` הורץ בהצלחה
 - [x] `config.js` מחובר לפרויקט
+- [x] עיצוב מקצועי חדש וטופס הצטרפות מורחב (שם פרטי/משפחה, ארגון, תפקיד, נייד)
+- [x] `add-org-fields.sql` הורץ בהצלחה
+- [x] שלב 3.4: ‏URL Configuration ‏(Site URL ו-Redirect URL)
+- [x] שלב 5: הגדרות אבטחה (סיסמה 8+ אותיות וספרות, קוד בתוקף 10 דק', Confirm email, Secure password change, TOTP מופעל)
 
 נשאר (לפי SETUP.md):
-- [ ] שלב 3.4: ‏Authentication → URL Configuration ‏(Site URL ו-Redirect URLs)
-- [ ] שלב 4: ‏Brevo (שליחת מיילים) + מפתח API להתראות
-- [ ] שלב 5: הגדרות אבטחה ב-Supabase
+- [ ] **הבא בתור** – שלב 4: ‏Brevo (שליחת מיילים) + מפתח API להתראות
 - [ ] שלב 6: כניסה עם Google (ואז `googleEnabled: true` ב-`config.js`)
 - [ ] שלב 7: ‏Cloudflare Turnstile
 - [ ] שלב 8: הרצה ראשונה של המשימה השבועית
