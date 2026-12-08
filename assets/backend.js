@@ -28,7 +28,7 @@ window.Backend=Object.freeze({
   async signIn(email,password,captchaToken){
     const {error}=await sb.auth.signInWithPassword({email,password,options:{captchaToken}});chk(error)},
   async sendCode(email,captchaToken){
-    const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:C.allowSignupRequests!==false,emailRedirectTo:redirect,captchaToken}});chk(error)},
+    const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:redirect,captchaToken}});chk(error)},
   async verifyCode(email,token){
     const {error}=await sb.auth.verifyOtp({email,token,type:'email'});chk(error)},
   async google(){

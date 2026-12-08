@@ -104,9 +104,13 @@ wire('v-code',async()=>{
   if($('#co-step2').hidden){
     const em=$('#co-email').value.trim();if(!emailOk(em))return msg('כתובת המייל לא תקינה.');
     if(needCap())return;
-    try{await Backend.sendCode(em,capToken)}finally{resetCap()}
+    try{await Backend.sendCode(em,capToken)}
+    catch(er){
+      // Unknown address: answer exactly as for a known one, so the form never reveals who has an account.
+      if(!/signup|not allowed|otp_disabled|user_not_found/i.test((er.code||'')+' '+(er.message||'')))throw er;
+    }finally{resetCap()}
     codeEmail=em;$('#co-step2').hidden=false;$('#co-again').hidden=false;$('#co-email').disabled=true;$('#co-btn').textContent='כניסה';
-    msg('שלחנו קוד ל-'+em+'. הוא בתוקף לזמן קצר.',true);$('#co-code').focus();
+    msg('אם יש חשבון עם הכתובת '+em+', נשלח אליה קוד. הוא בתוקף לזמן קצר.',true);$('#co-code').focus();
   }else{
     const code=$('#co-code').value.replace(/\D/g,'');if(code.length<6)return msg('הקלידו את הקוד מהמייל.');
     await Backend.verifyCode(codeEmail,code);resetCodeForm();evaluate();
