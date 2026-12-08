@@ -1,5 +1,5 @@
 -- Turns on the "new join request" email. Run once, after schema.sql.
--- Replace the three values in the lines marked <<< , then: SQL Editor > New query > paste > Run.
+-- Replace the two values in the lines marked <<< , then: SQL Editor > New query > paste > Run.
 -- Running it again replaces the old values (for example a new API key).
 
 do $$
@@ -7,7 +7,7 @@ declare
   vals text[][] := array[
     array['cnet_brevo_api_key', 'xkeysib-PASTE-YOUR-BREVO-API-KEY'],   -- <<< Brevo API key (SMTP & API > API Keys)
     array['cnet_notify_sender', 'sender@example.com'],                 -- <<< the sender address you verified in Brevo
-    array['cnet_site_url',      'https://USER.github.io/c-net/']       -- <<< your site address
+    array['cnet_site_url',      'https://cnet-work.github.io/']        -- your site address (already filled in)
   ];
   i int; sid uuid;
 begin

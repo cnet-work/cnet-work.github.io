@@ -21,7 +21,7 @@
 ## איפה עצרנו (8.12.2026)
 
 בוצע:
-- [x] מאגר GitHub והאתר באוויר: https://misrad456.github.io/c-net/
+- [x] האתר באוויר: https://cnet-work.github.io/ (ארגון cnet-work)
 - [x] פרויקט Supabase (פרנקפורט), `schema.sql` הורץ בהצלחה
 - [x] `config.js` מחובר לפרויקט
 

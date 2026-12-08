@@ -18,7 +18,7 @@
 | Cloudflare Turnstile | בדיקה נגד בוטים בטופסי הכניסה וההרשמה (מומלץ) |
 
 בכל מקום במדריך:
-- `USER` = שם המשתמש שלך ב-GitHub
+- כתובת האתר: `https://cnet-work.github.io/` (מאגר `cnet-work/cnet-work.github.io` בארגון cnet-work)
 - `REF` = מזהה פרויקט ה-Supabase (מופיע בכתובת שלו, למשל `abcdefghijklmnop`)
 
 ---
@@ -41,7 +41,7 @@
    - **Commit changes**.
 5. מפעילים את האתר: **Settings → Pages**.
    - ב-Source בוחרים **Deploy from a branch**, ענף `main`, תיקייה `/ (root)`, ולוחצים **Save**.
-   - אחרי דקה-שתיים האתר זמין בכתובת `https://USER.github.io/c-net/`. רושמים אותה.
+   - אחרי דקה-שתיים האתר זמין בכתובת `https://cnet-work.github.io/`.
 
 ## שלב 2: Supabase, הפרויקט ומסד הנתונים
 
@@ -66,8 +66,8 @@
    - `supabaseAnonKey: "..."` (המפתח מהשלב הקודם)
 3. **Commit changes**.
 4. ב-Supabase, בתפריט **Authentication → URL Configuration**:
-   - **Site URL**: `https://USER.github.io/c-net/`
-   - **Redirect URLs** → Add URL: `https://USER.github.io/c-net/**`
+   - **Site URL**: `https://cnet-work.github.io/`
+   - **Redirect URLs** → Add URL: `https://cnet-work.github.io/**`
 
 ## שלב 4: שליחת מיילים (Brevo)
 
@@ -121,7 +121,7 @@
    - שומרים, ולוחצים **Publish app**.
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID**:
    - סוג **Web application**.
-   - **Authorized JavaScript origins**: `https://USER.github.io`
+   - **Authorized JavaScript origins**: `https://cnet-work.github.io`
    - **Authorized redirect URIs**: `https://REF.supabase.co/auth/v1/callback`
    - לוחצים **Create** ומעתיקים את ה-Client ID ואת ה-Client secret.
 4. ב-Supabase: **Authentication → Sign In / Providers → Google**.
@@ -131,7 +131,7 @@
 
 1. נרשמים ב-https://dash.cloudflare.com ונכנסים ל-**Turnstile → Add widget**.
    - שם: `C-NET`
-   - Hostname: `USER.github.io`
+   - Hostname: `cnet-work.github.io`
    - מצב: **Managed**
 2. מקבלים שני מפתחות:
    - את ה-**Site key** שמים ב-`config.js`: `captchaSiteKey: "..."`.
@@ -159,10 +159,9 @@
    - בלי זה עמוד הניהול חסום, גם לך.
 5. **התראה במייל על בקשה חדשה:** ב-Supabase, **SQL Editor → New query**.
    - מדביקים את התוכן של `supabase/notify-setup.sql`.
-   - בשלוש השורות המסומנות `<<<` מחליפים:
+   - בשתי השורות המסומנות `<<<` מחליפים:
      - את `xkeysib-PASTE-YOUR-BREVO-API-KEY` במפתח ה-API מ-Brevo (שלב 4, סעיף 6).
      - את `sender@example.com` בכתובת השולח שאישרת ב-Brevo.
-     - את `https://USER.github.io/c-net/` בכתובת האתר שלך.
    - לוחצים **Run**. בתוצאה צריכות להופיע שלוש שורות.
    - המפתח נשמר מוצפן בכספת של Supabase (Vault), לא בקוד האתר.
 6. ⚠️ שומרים את אפליקציית האימות. אם הטלפון אובד, ההחלפה נעשית ב-Supabase: **Authentication → Users** → בוחרים את המשתמש שלך → מוחקים את ה-MFA factor.
@@ -187,7 +186,7 @@
 
 ## שלב 11: בדיקה
 
-פותחים את `https://USER.github.io/c-net/` ובודקים:
+פותחים את `https://cnet-work.github.io/` ובודקים:
 - [ ] בקשת הצטרפות עם מייל אחר (למשל בחלון גלישה בסתר). מגיע מייל אישור, ואחרי הכניסה מופיע „ממתינה לאישור”.
 - [ ] אחרי שהמשתמש השני אימת את המייל, מגיעה אליך התראה במייל על בקשה חדשה.
 - [ ] בעמוד הניהול מאשרים את הבקשה. אחרי „בדיקה שוב” המשתמש השני נכנס.
