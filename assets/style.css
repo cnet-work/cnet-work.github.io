@@ -259,3 +259,16 @@ input.code{font-size:22px;letter-spacing:.35em;text-align:center;font-variant-nu
   .auth-foot{display:none}
   .auth-copy h2{font-size:24px}
 }
+/* ---------- tighter dark panel + wordmark ---------- */
+.logo span{font-family:"Sora","IBM Plex Sans Hebrew",sans-serif;font-weight:700;letter-spacing:.04em}
+.big-logo span{font-size:24px;font-weight:800;letter-spacing:.02em;background:linear-gradient(90deg,#fff 0%,#fff 55%,#5eead4 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.auth-side{justify-content:center;padding-block:clamp(28px,5vh,56px)}
+.auth-side .big-logo{margin-bottom:0}
+.auth-copy{margin:clamp(28px,5vh,48px) 0 clamp(24px,4vh,36px)}
+.eyebrow{margin-bottom:12px}
+.auth-copy h2{margin-bottom:12px}
+.auth-copy p{line-height:1.6}
+.auth-points{margin-bottom:0}
+.auth-points li{padding:11px 0}
+.auth-foot{margin-top:28px;padding-top:0}
+@media(max-width:760px){.auth-copy{margin:20px 0 0}}
