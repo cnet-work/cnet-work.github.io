@@ -9,7 +9,7 @@
 <title>C-NET</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=3">
+<link rel="stylesheet" href="assets/style.css?v=5">
 </head>
 <body class="locked">
 
@@ -38,7 +38,7 @@
       <div id="views">
         <div class="tabs" role="tablist" id="tabs">
           <button role="tab" data-v="login" aria-selected="true">כניסה</button>
-          <button role="tab" data-v="code" aria-selected="false">קוד למייל</button>
+          <button role="tab" data-v="code" aria-selected="false">קוד לדוא"ל</button>
           <button role="tab" data-v="signup" aria-selected="false">בקשת הצטרפות</button>
         </div>
 
@@ -52,7 +52,7 @@
 
         <form id="v-code" class="view" novalidate hidden>
           <h1>כניסה עם קוד</h1>
-          <p class="note">למשתמשים קיימים בלבד: נשלח קוד חד-פעמי למייל. אין לך חשבון? שלחו בקשת הצטרפות.</p>
+          <p class="note">למשתמשים קיימים בלבד: נשלח קוד חד-פעמי לדוא"ל.<br>אין לך חשבון? שלחו בקשת הצטרפות.</p>
           <label class="f">אימייל<input id="co-email" type="email" autocomplete="email" required dir="ltr"></label>
           <div id="co-step2" hidden><label class="f">הקוד מהמייל<input id="co-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" dir="ltr" class="code"></label></div>
           <button class="btn wide" type="submit" id="co-btn">שליחת קוד</button>
@@ -64,11 +64,13 @@
           <p class="note">החשבון ייפתח לשימוש אחרי אישור של מנהל המערכת.</p>
           <label class="f">שם מלא<input id="su-name" autocomplete="name" required maxlength="100"></label>
           <label class="f">אימייל<input id="su-email" type="email" autocomplete="email" required dir="ltr"></label>
-          <label class="f">סיסמה<input id="su-pass" type="password" autocomplete="new-password" required dir="ltr"></label>
-          <label class="f">הסיסמה שוב<input id="su-pass2" type="password" autocomplete="new-password" required dir="ltr"></label>
+          <div class="pair">
+            <label class="f">סיסמה<input id="su-pass" type="password" autocomplete="new-password" required dir="ltr"></label>
+            <label class="f">הסיסמה שוב<input id="su-pass2" type="password" autocomplete="new-password" required dir="ltr"></label>
+          </div>
           <p class="note" id="su-rules">לפחות 10 תווים, עם אותיות וספרות.</p>
-          <label class="f">למה דרושה לך גישה? (לא חובה)<textarea id="su-note" rows="2" maxlength="500"></textarea></label>
-          <label class="check"><input id="su-ok" type="checkbox"> ידוע לי שמנהל המערכת יכול לצפות בנתונים שאשמור ב-C-NET.</label>
+          <label class="f">למה דרושה לך גישה? (לא חובה)<textarea id="su-note" rows="1" maxlength="500"></textarea></label>
+          <label class="check"><input id="su-ok" type="checkbox"><span>ידוע לי שמנהל המערכת יכול לצפות בנתונים שאשמור במערכת.</span></label>
           <button class="btn wide" type="submit">שליחת בקשה</button>
         </form>
 
@@ -127,12 +129,12 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="config.js?v=3"></script>
+<script src="config.js?v=5"></script>
 <script src="assets/vendor/supabase-2.119.2.js"></script>
-<script src="assets/backend.js?v=3"></script>
-<script src="assets/expr.js?v=3"></script>
-<script src="assets/app.js?v=3"></script>
-<script src="assets/admin.js?v=3"></script>
-<script src="assets/auth.js?v=3"></script>
+<script src="assets/backend.js?v=5"></script>
+<script src="assets/expr.js?v=5"></script>
+<script src="assets/app.js?v=5"></script>
+<script src="assets/admin.js?v=5"></script>
+<script src="assets/auth.js?v=5"></script>
 </body>
 </html>
