@@ -121,13 +121,17 @@ $('#co-again').addEventListener('click',()=>{resetCodeForm();msg('')});
 
 wire('v-signup',async()=>{
   const nm=$('#su-name').value.trim(),em=$('#su-email').value.trim(),p1=$('#su-pass').value,p2=$('#su-pass2').value;
+  const org=$('#su-org').value.trim(),role=$('#su-role').value.trim(),ph=$('#su-phone').value.replace(/[\s\-()]/g,'');
   if(nm.length<2)return msg('מלאו שם מלא.');
+  if(!/^(\+9725\d{8}|05\d{8})$/.test(ph))return msg('מספר הנייד לא תקין (לדוגמה 0501234567).');
+  if(org.length<2)return msg('מלאו את שם הארגון.');
+  if(role.length<2)return msg('מלאו את התפקיד בארגון.');
   if(!emailOk(em))return msg('כתובת המייל לא תקינה.');
   if(!strong(p1))return msg('הסיסמה צריכה לפחות 10 תווים, עם אותיות וספרות.');
   if(p1!==p2)return msg('הסיסמאות לא זהות.');
   if(!$('#su-ok').checked)return msg('יש לאשר את ההצהרה בתחתית הטופס.');
   if(needCap())return;
-  let r;try{r=await Backend.signUp(em,p1,capToken,nm,$('#su-note').value.trim())}finally{resetCap()}
+  let r;try{r=await Backend.signUp(em,p1,capToken,nm,$('#su-note').value.trim(),{org_name:org,org_role:role,phone:ph})}finally{resetCap()}
   $('#su-pass').value='';$('#su-pass2').value='';
   if(r&&r.session)return evaluate();
   msg('הבקשה נשלחה. שלחנו מייל ל-'+em+': לחצו על הקישור שבו כדי לאמת את הכתובת. אחרי שמנהל המערכת יאשר, תוכלו להיכנס.',true);

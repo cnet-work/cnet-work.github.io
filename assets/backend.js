@@ -23,8 +23,8 @@ window.Backend=Object.freeze({
   async user(){const {data,error}=await sb.auth.getUser();chk(error);return data.user},
 
   /* ---- sign in / sign up ---- */
-  async signUp(email,password,captchaToken,fullName,note){
-    const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:redirect,captchaToken,data:{full_name:fullName||'',request_note:note||''}}});chk(error);return data},
+  async signUp(email,password,captchaToken,fullName,note,extra){
+    const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:redirect,captchaToken,data:{full_name:fullName||'',request_note:note||'',org_name:(extra&&extra.org_name)||'',org_role:(extra&&extra.org_role)||'',phone:(extra&&extra.phone)||''}}});chk(error);return data},
   async signIn(email,password,captchaToken){
     const {error}=await sb.auth.signInWithPassword({email,password,options:{captchaToken}});chk(error)},
   async sendCode(email,captchaToken){

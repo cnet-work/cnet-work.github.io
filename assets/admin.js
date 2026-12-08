@@ -33,7 +33,8 @@ function render(m){
    <button id="arf" class="btn g">רענון</button></div>
   <ul class="ulist">${list.map(u=>`<li class="urow">
     <div class="uinfo"><div><b>${esc(u.full_name||'ללא שם')}</b>${u.role==='admin'?' <span class="pill on">מנהל</span>':''}</div>
-      <span dir="ltr" class="uemail">${esc(u.email)}</span>
+      ${u.org_name||u.org_role?`<span class="uorg">${esc(u.org_role||'')}${u.org_role&&u.org_name?' · ':''}${esc(u.org_name||'')}</span>`:''}
+      <span class="uemail"><span dir="ltr">${esc(u.email)}</span>${u.phone?` · <a dir="ltr" href="tel:${esc(u.phone)}">${esc(u.phone)}</a>`:''}</span>
       ${u.request_note?`<span class="unote">„${esc(u.request_note)}”</span>`:''}
       <small>נרשם ${esc(dt(u.created_at))} · כניסה אחרונה ${esc(dt(u.last_sign_in_at))} · ${Number(u.items)||0} פריטים</small></div>
     <span class="pill st-${esc(u.status)}">${esc(STAT[u.status]||u.status)}</span>

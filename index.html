@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&text=C-NET&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=7">
+<link rel="stylesheet" href="assets/style.css?v=9">
 </head>
 <body class="locked">
 
@@ -64,8 +64,15 @@
         <form id="v-signup" class="view" novalidate hidden>
           <h1>בקשת הצטרפות</h1>
           <p class="note">החשבון ייפתח לשימוש אחרי אישור של מנהל המערכת.</p>
-          <label class="f">שם מלא<input id="su-name" autocomplete="name" required maxlength="100"></label>
-          <label class="f">אימייל<input id="su-email" type="email" autocomplete="email" required dir="ltr"></label>
+          <div class="pair">
+            <label class="f">שם מלא<input id="su-name" autocomplete="name" required maxlength="100"></label>
+            <label class="f">טלפון נייד<input id="su-phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="16" dir="ltr" placeholder="05X-XXXXXXX"></label>
+          </div>
+          <div class="pair">
+            <label class="f">שם הארגון<input id="su-org" autocomplete="organization" required maxlength="120"></label>
+            <label class="f">תפקיד בארגון<input id="su-role" autocomplete="organization-title" required maxlength="80"></label>
+          </div>
+          <label class="f">דוא"ל<input id="su-email" type="email" autocomplete="email" required dir="ltr"></label>
           <div class="pair">
             <label class="f">סיסמה<input id="su-pass" type="password" autocomplete="new-password" required dir="ltr"></label>
             <label class="f">הסיסמה שוב<input id="su-pass2" type="password" autocomplete="new-password" required dir="ltr"></label>
@@ -131,12 +138,12 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="config.js?v=7"></script>
+<script src="config.js?v=9"></script>
 <script src="assets/vendor/supabase-2.119.2.js"></script>
-<script src="assets/backend.js?v=7"></script>
-<script src="assets/expr.js?v=7"></script>
-<script src="assets/app.js?v=7"></script>
-<script src="assets/admin.js?v=7"></script>
-<script src="assets/auth.js?v=7"></script>
+<script src="assets/backend.js?v=9"></script>
+<script src="assets/expr.js?v=9"></script>
+<script src="assets/app.js?v=9"></script>
+<script src="assets/admin.js?v=9"></script>
+<script src="assets/auth.js?v=9"></script>
 </body>
 </html>

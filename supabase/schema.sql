@@ -16,6 +16,9 @@ create table if not exists public.profiles (
   email        text,
   full_name    text not null default '',
   request_note text not null default '',
+  org_name     text not null default '',
+  org_role     text not null default '',
+  phone        text not null default '',
   status       text not null default 'pending' check (status in ('pending','approved','blocked')),
   role         text not null default 'user'    check (role in ('user','admin')),
   created_at   timestamptz not null default now(),
@@ -24,6 +27,9 @@ create table if not exists public.profiles (
   notified_at  timestamptz
 );
 alter table public.profiles add column if not exists notified_at timestamptz;
+alter table public.profiles add column if not exists org_name text not null default '';
+alter table public.profiles add column if not exists org_role text not null default '';
+alter table public.profiles add column if not exists phone    text not null default '';
 alter table public.profiles enable row level security;
 alter table public.profiles force row level security;
 revoke all on public.profiles from anon, authenticated;
@@ -33,12 +39,15 @@ grant select on public.profiles to authenticated;   -- nobody can change a profi
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.profiles (id, email, full_name, request_note)
+  insert into public.profiles (id, email, full_name, request_note, org_name, org_role, phone)
   values (
     new.id,
     new.email,
     left(coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', ''), 100),
-    left(coalesce(new.raw_user_meta_data->>'request_note', ''), 500)
+    left(coalesce(new.raw_user_meta_data->>'request_note', ''), 500),
+    left(coalesce(new.raw_user_meta_data->>'org_name', ''), 120),
+    left(coalesce(new.raw_user_meta_data->>'org_role', ''), 80),
+    left(regexp_replace(coalesce(new.raw_user_meta_data->>'phone', ''), '[^0-9+]', '', 'g'), 16)
   )
   on conflict (id) do nothing;
   return new;
@@ -138,8 +147,10 @@ revoke all on function public.items_guard() from public, anon, authenticated;
 -------------------------------------------------------------------------------
 -- 4. Admin functions (refused unless public.is_admin())
 -------------------------------------------------------------------------------
+drop function if exists public.admin_list_users();
 create or replace function public.admin_list_users()
-returns table (id uuid, email text, full_name text, request_note text, status text, role text,
+returns table (id uuid, email text, full_name text, request_note text, org_name text, org_role text, phone text,
+               status text, role text,
                created_at timestamptz, approved_at timestamptz, last_sign_in_at timestamptz, items bigint)
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
@@ -148,7 +159,7 @@ begin
     raise exception 'admin with two-factor required' using errcode = '42501';
   end if;
   return query
-    select p.id, p.email, p.full_name, p.request_note, p.status, p.role,
+    select p.id, p.email, p.full_name, p.request_note, p.org_name, p.org_role, p.phone, p.status, p.role,
            p.created_at, p.approved_at, u.last_sign_in_at,
            (select count(*) from public.items i where i.user_id = p.id)
     from public.profiles p
@@ -222,7 +233,10 @@ begin
   html := '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px">'
        || '<h2 style="color:#00804f">בקשת הצטרפות חדשה ל-C-NET</h2>'
        || '<p><b>שם:</b> '   || public.html_escape(nullif(p.full_name,'')) || '</p>'
+       || '<p><b>ארגון:</b> ' || public.html_escape(nullif(p.org_name,'')) || '</p>'
+       || '<p><b>תפקיד:</b> ' || public.html_escape(nullif(p.org_role,'')) || '</p>'
        || '<p><b>אימייל:</b> <span dir="ltr">' || public.html_escape(p.email) || '</span></p>'
+       || '<p><b>נייד:</b> <span dir="ltr">' || public.html_escape(nullif(p.phone,'')) || '</span></p>'
        || case when p.request_note <> '' then '<p><b>סיבה:</b> ' || public.html_escape(p.request_note) || '</p>' else '' end
        || '<p><b>נרשם:</b> ' || to_char(p.created_at at time zone 'Asia/Jerusalem', 'DD/MM/YYYY HH24:MI') || '</p>'
        || case when coalesce(site,'') <> '' then

@@ -272,3 +272,9 @@ input.code{font-size:22px;letter-spacing:.35em;text-align:center;font-variant-nu
 .auth-points li{padding:11px 0}
 .auth-foot{margin-top:28px;padding-top:0}
 @media(max-width:760px){.auth-copy{margin:20px 0 0}}
+.uorg{font-size:14px;color:var(--ink);font-weight:500}
+.wrap{min-height:calc(100vh - 58px)}
+#af{display:flex;width:fit-content;max-width:100%}
+#af #arf{min-height:34px;padding:4px 14px;margin-inline-start:8px;font-size:13.5px;border-radius:6px}
+@media(max-width:900px){.wrap{min-height:0}}
+html{scrollbar-gutter:stable}
