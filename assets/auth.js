@@ -8,8 +8,12 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const IDLE_MIN=30;
 const msg=(t,ok)=>{const m=$('#amsg');m.textContent=t||'';m.classList.toggle('ok',!!ok)};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)};
-const strong=p=>p.length>=10&&/[A-Za-z֐-׿]/.test(p)&&/\d/.test(p);
-const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+const strong=p=>p.length>=8&&/[A-Za-z֐-׿]/.test(p)&&/\d/.test(p);
+const emailOk=e=>{
+  if(typeof e!=='string'||e.length>254)return false;
+  const m=/^([A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]+)*)@((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24})$/.exec(e);
+  return !!m&&m[1].length<=64;
+};
 
 function heb(e){
   const c=(e&&(e.code||''))+'',m=(e&&e.message||'')+'',s=e&&e.status;
@@ -120,18 +124,19 @@ function resetCodeForm(){$('#co-step2').hidden=true;$('#co-again').hidden=true;$
 $('#co-again').addEventListener('click',()=>{resetCodeForm();msg('')});
 
 wire('v-signup',async()=>{
-  const nm=$('#su-name').value.trim(),em=$('#su-email').value.trim(),p1=$('#su-pass').value,p2=$('#su-pass2').value;
+  const fn=$('#su-first').value.trim(),ln=$('#su-last').value.trim(),nm=(fn+' '+ln).trim(),em=$('#su-email').value.trim(),p1=$('#su-pass').value,p2=$('#su-pass2').value;
   const org=$('#su-org').value.trim(),role=$('#su-role').value.trim(),ph=$('#su-phone').value.replace(/[\s\-()]/g,'');
-  if(nm.length<2)return msg('מלאו שם מלא.');
-  if(!/^(\+9725\d{8}|05\d{8})$/.test(ph))return msg('מספר הנייד לא תקין (לדוגמה 0501234567).');
+  if(fn.length<2)return msg('מלאו שם פרטי.');
+  if(ln.length<2)return msg('מלאו שם משפחה.');
   if(org.length<2)return msg('מלאו את שם הארגון.');
   if(role.length<2)return msg('מלאו את התפקיד בארגון.');
-  if(!emailOk(em))return msg('כתובת המייל לא תקינה.');
-  if(!strong(p1))return msg('הסיסמה צריכה לפחות 10 תווים, עם אותיות וספרות.');
+  if(!/^(\+9725\d{8}|05\d{8})$/.test(ph))return msg('מספר הנייד לא תקין (לדוגמה 0501234567).');
+  if(!emailOk(em))return msg('כתובת הדוא"ל לא תקינה. בדקו שאין רווחים או תווים בעברית, למשל name@example.com');
+  if(!strong(p1))return msg('הסיסמה צריכה לפחות 8 תווים, עם אותיות וספרות.');
   if(p1!==p2)return msg('הסיסמאות לא זהות.');
   if(!$('#su-ok').checked)return msg('יש לאשר את ההצהרה בתחתית הטופס.');
   if(needCap())return;
-  let r;try{r=await Backend.signUp(em,p1,capToken,nm,$('#su-note').value.trim(),{org_name:org,org_role:role,phone:ph})}finally{resetCap()}
+  let r;try{r=await Backend.signUp(em,p1,capToken,nm,$('#su-note').value.trim(),{org_name:org,org_role:role,phone:ph,first_name:fn,last_name:ln})}finally{resetCap()}
   $('#su-pass').value='';$('#su-pass2').value='';
   if(r&&r.session)return evaluate();
   msg('הבקשה נשלחה. שלחנו מייל ל-'+em+': לחצו על הקישור שבו כדי לאמת את הכתובת. אחרי שמנהל המערכת יאשר, תוכלו להיכנס.',true);
@@ -146,7 +151,7 @@ wire('v-forgot',async()=>{
 
 wire('v-newpass',async()=>{
   const p1=$('#np-pass').value,p2=$('#np-pass2').value;
-  if(!strong(p1))return msg('הסיסמה צריכה לפחות 10 תווים, עם אותיות וספרות.');
+  if(!strong(p1))return msg('הסיסמה צריכה לפחות 8 תווים, עם אותיות וספרות.');
   if(p1!==p2)return msg('הסיסמאות לא זהות.');
   await Backend.updatePassword(p1);recovery=false;$('#np-pass').value='';$('#np-pass2').value='';toast('הסיסמה עודכנה');evaluate();
 });
@@ -185,7 +190,7 @@ window.CNETAccount=async function(m){
    <section class="panel"><h2>שינוי סיסמה</h2><form id="cp" novalidate>
     <label class="f">סיסמה חדשה<input id="cp1" type="password" autocomplete="new-password" dir="ltr"></label>
     <label class="f">הסיסמה שוב<input id="cp2" type="password" autocomplete="new-password" dir="ltr"></label>
-    <p class="note">לפחות 10 תווים, עם אותיות וספרות. גם מי שנכנס עם Google או קוד יכול להגדיר סיסמה.</p>
+    <p class="note">לפחות 8 תווים, עם אותיות וספרות. גם מי שנכנס עם Google או קוד יכול להגדיר סיסמה.</p>
     <button class="btn" type="submit">שמירה</button></form></section>
    <section class="panel"><h2>מכשירים</h2><p>אם נכנסת ממחשב לא שלך, אפשר לנתק את כל המכשירים בבת אחת. ללא פעילות במשך ${IDLE_MIN} דקות מתבצע ניתוק אוטומטי.</p><button class="btn g" id="all-out" type="button">ניתוק מכל המכשירים</button></section>
    <section class="panel"><h2>מחיקת הנתונים</h2><p>מוחק את כל החישובים והנושאים שלך. אי אפשר לבטל.</p><button class="btn danger" id="wipe" type="button">מחיקת כל הנתונים שלי</button></section>
@@ -200,7 +205,7 @@ window.CNETAccount=async function(m){
   if(off){let armed=false;off.onclick=async()=>{if(!armed){armed=true;off.textContent='ללחוץ שוב לאישור הכיבוי';return}
     try{for(const f of fs)await Backend.unenroll(f.id);toast('אימות דו-שלבי כובה');CNETAccount(m)}catch(er){toast(heb(er))}}}
   $('#cp').onsubmit=async ev=>{ev.preventDefault();const p1=$('#cp1').value,p2=$('#cp2').value;
-    if(!strong(p1))return toast('הסיסמה צריכה לפחות 10 תווים, עם אותיות וספרות.');if(p1!==p2)return toast('הסיסמאות לא זהות.');
+    if(!strong(p1))return toast('הסיסמה צריכה לפחות 8 תווים, עם אותיות וספרות.');if(p1!==p2)return toast('הסיסמאות לא זהות.');
     try{await Backend.updatePassword(p1);$('#cp1').value='';$('#cp2').value='';toast('הסיסמה עודכנה')}catch(er){toast(heb(er))}};
   $('#all-out').onclick=async()=>{try{await Backend.signOutEverywhere()}catch(e){}lock('login');msg('נותקת מכל המכשירים.',true)};
   let w=false;$('#wipe').onclick=async()=>{if(!w){w=true;$('#wipe').textContent='ללחוץ שוב למחיקה סופית';return}

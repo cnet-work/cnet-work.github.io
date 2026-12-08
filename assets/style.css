@@ -277,4 +277,11 @@ input.code{font-size:22px;letter-spacing:.35em;text-align:center;font-variant-nu
 #af{display:flex;width:fit-content;max-width:100%}
 #af #arf{min-height:34px;padding:4px 14px;margin-inline-start:8px;font-size:13.5px;border-radius:6px}
 @media(max-width:900px){.wrap{min-height:0}}
-html{scrollbar-gutter:stable}
+@media(min-width:761px){html{scrollbar-gutter:stable}}
+/* dark panel stays put whatever the form height */
+@media(min-width:761px){
+  .auth{align-items:start}
+  .auth-side{position:sticky;top:0;height:100vh;min-height:560px}
+}
+.pair.pe{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
+@media(max-width:480px){.pair.pe{grid-template-columns:minmax(0,1fr)}}
