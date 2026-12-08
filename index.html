@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.supabase.co wss://*.supabase.co; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>C-NET</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="locked">
+
+<!-- ===== login screen ===== -->
+<section id="auth" class="auth" aria-label="כניסה ל-C-NET">
+  <div class="auth-side">
+    <div class="logo big-logo"><b>C</b>-NET</div>
+    <p>מרחב העבודה שלך לחישובים לפי נושאים.</p>
+    <ul class="auth-points">
+      <li>הגישה רק למשתמשים שאושרו על ידי מנהל המערכת</li>
+      <li>אפשר להפעיל אימות דו-שלבי עם אפליקציה</li>
+      <li>ניתוק אוטומטי אחרי 30 דקות ללא פעילות</li>
+    </ul>
+  </div>
+  <div class="auth-main">
+    <div class="card" id="card">
+      <div id="setup" hidden>
+        <h1>האתר עוד לא מחובר</h1>
+        <p class="lead">צריך למלא את הקובץ <code>config.js</code> בכתובת ובמפתח של פרויקט ה-Supabase. ההוראות בקובץ SETUP.md.</p>
+      </div>
+
+      <div id="views">
+        <div class="tabs" role="tablist" id="tabs">
+          <button role="tab" data-v="login" aria-selected="true">כניסה</button>
+          <button role="tab" data-v="code" aria-selected="false">קוד למייל</button>
+          <button role="tab" data-v="signup" aria-selected="false">בקשת הצטרפות</button>
+        </div>
+
+        <form id="v-login" class="view" novalidate>
+          <h1>כניסה</h1>
+          <label class="f">אימייל<input id="li-email" type="email" autocomplete="username" required dir="ltr"></label>
+          <label class="f">סיסמה<input id="li-pass" type="password" autocomplete="current-password" required dir="ltr"></label>
+          <button class="btn wide" type="submit">כניסה</button>
+          <button class="link" type="button" data-go="forgot">שכחתי סיסמה</button>
+        </form>
+
+        <form id="v-code" class="view" novalidate hidden>
+          <h1>כניסה עם קוד</h1>
+          <p class="note">נשלח קוד חד-פעמי למייל. אם אין לך חשבון, הוא ייפתח אוטומטית.</p>
+          <label class="f">אימייל<input id="co-email" type="email" autocomplete="email" required dir="ltr"></label>
+          <div id="co-step2" hidden><label class="f">הקוד מהמייל<input id="co-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" dir="ltr" class="code"></label></div>
+          <button class="btn wide" type="submit" id="co-btn">שליחת קוד</button>
+          <button class="link" type="button" id="co-again" hidden>שליחה מחדש / מייל אחר</button>
+        </form>
+
+        <form id="v-signup" class="view" novalidate hidden>
+          <h1>בקשת הצטרפות</h1>
+          <p class="note">החשבון ייפתח לשימוש אחרי אישור של מנהל המערכת.</p>
+          <label class="f">שם מלא<input id="su-name" autocomplete="name" required maxlength="100"></label>
+          <label class="f">אימייל<input id="su-email" type="email" autocomplete="email" required dir="ltr"></label>
+          <label class="f">סיסמה<input id="su-pass" type="password" autocomplete="new-password" required dir="ltr"></label>
+          <label class="f">הסיסמה שוב<input id="su-pass2" type="password" autocomplete="new-password" required dir="ltr"></label>
+          <p class="note" id="su-rules">לפחות 10 תווים, עם אותיות וספרות.</p>
+          <label class="f">למה דרושה לך גישה? (לא חובה)<textarea id="su-note" rows="2" maxlength="500"></textarea></label>
+          <label class="check"><input id="su-ok" type="checkbox"> ידוע לי שמנהל המערכת יכול לצפות בנתונים שאשמור ב-C-NET.</label>
+          <button class="btn wide" type="submit">שליחת בקשה</button>
+        </form>
+
+        <form id="v-forgot" class="view" novalidate hidden>
+          <h1>איפוס סיסמה</h1>
+          <p class="note">נשלח קישור לאיפוס, אם הכתובת רשומה במערכת.</p>
+          <label class="f">אימייל<input id="fo-email" type="email" autocomplete="email" required dir="ltr"></label>
+          <button class="btn wide" type="submit">שליחת קישור</button>
+          <button class="link" type="button" data-go="login">חזרה לכניסה</button>
+        </form>
+
+        <form id="v-newpass" class="view" novalidate hidden>
+          <h1>סיסמה חדשה</h1>
+          <label class="f">סיסמה חדשה<input id="np-pass" type="password" autocomplete="new-password" required dir="ltr"></label>
+          <label class="f">הסיסמה שוב<input id="np-pass2" type="password" autocomplete="new-password" required dir="ltr"></label>
+          <p class="note">לפחות 10 תווים, עם אותיות וספרות.</p>
+          <button class="btn wide" type="submit">שמירת הסיסמה</button>
+        </form>
+
+        <form id="v-mfa" class="view" novalidate hidden>
+          <h1>אימות דו-שלבי</h1>
+          <p class="note">הקלידו את הקוד בן 6 הספרות מאפליקציית האימות.</p>
+          <label class="f">קוד<input id="mf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" class="code"></label>
+          <button class="btn wide" type="submit">אימות</button>
+          <button class="link" type="button" id="mf-out">יציאה</button>
+        </form>
+
+        <div id="v-pending" class="view" hidden>
+          <h1 id="pe-title">הבקשה ממתינה לאישור</h1>
+          <p id="pe-text">החשבון שלך נוצר ומחכה לאישור של מנהל המערכת. אחרי האישור אפשר יהיה להיכנס ולהשתמש ב-C-NET.</p>
+          <button class="btn wide" type="button" id="pe-check">בדיקה שוב</button>
+          <button class="link" type="button" id="pe-out">יציאה</button>
+        </div>
+
+        <div id="cap" class="cap"></div>
+        <div id="google-wrap">
+          <div class="or"><span>או</span></div>
+          <button class="btn g wide" type="button" id="google"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> כניסה עם Google</button>
+        </div>
+        <p class="msg" id="amsg" role="alert"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== app (shown only after sign-in) ===== -->
+<div id="app" hidden>
+  <header class="top">
+    <a class="logo" href="#dashboard"><b>C</b>-NET</a>
+    <div class="who"><span class="nm" id="whoName"></span><a class="topbtn" href="#admin" id="adminLink" hidden>ניהול <span class="badge" id="pendBadge" hidden></span></a><a class="topbtn" href="#account">חשבון ואבטחה</a><button class="topbtn" id="logout" type="button">יציאה</button></div>
+  </header>
+  <div class="wrap">
+    <nav id="nav" aria-label="נושאים"></nav>
+    <main id="main"></main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="assets/vendor/supabase-2.119.2.js"></script>
+<script src="assets/backend.js"></script>
+<script src="assets/expr.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/admin.js"></script>
+<script src="assets/auth.js"></script>
+</body>
+</html>

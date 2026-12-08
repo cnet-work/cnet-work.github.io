@@ -1,0 +1,79 @@
+/* backend.js: the ONLY file that talks to Supabase.
+   To move C-NET to another provider later, rewrite this file and keep the same window.Backend functions. */
+(function(){
+"use strict";
+const C=window.CNET_CONFIG||{};
+const configured=!!(C.supabaseUrl&&C.supabaseAnonKey&&/^https:\/\//.test(C.supabaseUrl));
+const sb=configured?window.supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{
+  auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+}):null;
+const redirect=location.origin+location.pathname;
+const chk=e=>{if(e)throw e};
+const myId=async()=>{const {data}=await sb.auth.getSession();if(!data.session)throw new Error('not signed in');return data.session.user.id};
+
+window.Backend=Object.freeze({
+  configured,
+  captchaSiteKey:C.captchaSiteKey||'',
+  googleEnabled:C.googleEnabled!==false,
+  allowSignupRequests:C.allowSignupRequests!==false,
+
+  /* ---- session ---- */
+  onAuth(cb){if(!sb)return;sb.auth.onAuthStateChange((ev,session)=>setTimeout(()=>cb(ev,session),0))},
+  async session(){if(!sb)return null;const {data}=await sb.auth.getSession();return data.session},
+  async user(){const {data,error}=await sb.auth.getUser();chk(error);return data.user},
+
+  /* ---- sign in / sign up ---- */
+  async signUp(email,password,captchaToken,fullName,note){
+    const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:redirect,captchaToken,data:{full_name:fullName||'',request_note:note||''}}});chk(error);return data},
+  async signIn(email,password,captchaToken){
+    const {error}=await sb.auth.signInWithPassword({email,password,options:{captchaToken}});chk(error)},
+  async sendCode(email,captchaToken){
+    const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:C.allowSignupRequests!==false,emailRedirectTo:redirect,captchaToken}});chk(error)},
+  async verifyCode(email,token){
+    const {error}=await sb.auth.verifyOtp({email,token,type:'email'});chk(error)},
+  async google(){
+    const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect}});chk(error)},
+  async resetPassword(email,captchaToken){
+    const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:redirect,captchaToken});chk(error)},
+  async updatePassword(password){const {error}=await sb.auth.updateUser({password});chk(error)},
+  async signOut(){await sb.auth.signOut({scope:'local'})},
+  async signOutEverywhere(){const {error}=await sb.auth.signOut({scope:'global'});chk(error)},
+
+  /* ---- two-factor (authenticator app, TOTP) ---- */
+  async aal(){const {data,error}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();chk(error);return data},
+  async factors(){const {data,error}=await sb.auth.mfa.listFactors();chk(error);return (data.totp||[])},
+  async enrollTotp(){
+    for(const f of await this.allFactors())if(f.status!=='verified')await sb.auth.mfa.unenroll({factorId:f.id});
+    const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'C-NET'});chk(error);
+    return {id:data.id,qr:data.totp.qr_code,secret:data.totp.secret}},
+  async allFactors(){const {data,error}=await sb.auth.mfa.listFactors();chk(error);return data.all||[]},
+  async verifyTotp(factorId,code){
+    const {data:ch,error:e1}=await sb.auth.mfa.challenge({factorId});chk(e1);
+    const {error}=await sb.auth.mfa.verify({factorId,challengeId:ch.id,code});chk(error)},
+  async unenroll(factorId){const {error}=await sb.auth.mfa.unenroll({factorId});chk(error)},
+
+  /* ---- approval status ---- */
+  async myProfile(){
+    const id=await myId();
+    const {data,error}=await sb.from('profiles').select('status,role,full_name').eq('id',id).maybeSingle();chk(error);
+    return data||{status:'pending',role:'user',full_name:''}},
+
+  /* ---- admin only (the database refuses these for everyone else) ---- */
+  async adminListUsers(){const {data,error}=await sb.rpc('admin_list_users');chk(error);return data||[]},
+  async adminSetStatus(userId,status){const {error}=await sb.rpc('admin_set_status',{target:userId,new_status:status});chk(error)},
+  async adminUserItems(userId){
+    const {data,error}=await sb.from('items').select('key,kind,data,ts').eq('user_id',userId).order('ts').limit(5000);chk(error);
+    return data.map(r=>Object.assign({},r.data,{key:r.key,kind:r.kind,ts:r.ts}))},
+
+  /* ---- data: one row per item, protected by row level security ---- */
+  async list(){
+    const id=await myId();
+    const {data,error}=await sb.from('items').select('key,kind,data,ts').eq('user_id',id).order('ts').limit(5000);chk(error);
+    return data.map(r=>Object.assign({},r.data,{key:r.key,kind:r.kind,ts:r.ts}))},
+  async put(o){
+    const {key,kind,ts,...rest}=o;
+    const {error}=await sb.from('items').upsert({key,kind,ts,data:rest},{onConflict:'user_id,key'});chk(error)},
+  async del(key){const id=await myId();const {error}=await sb.from('items').delete().eq('user_id',id).eq('key',key);chk(error)},
+  async deleteAllData(){const id=await myId();const {error}=await sb.from('items').delete().eq('user_id',id);chk(error)}
+});
+})();

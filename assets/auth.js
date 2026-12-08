@@ -1,0 +1,215 @@
+/* auth.js: login screens, two-factor, password reset, idle logout and the account page. */
+(function(){
+"use strict";
+if(window.top!==window.self){document.documentElement.innerHTML='';return} // no framing (clickjacking)
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IDLE_MIN=30;
+const msg=(t,ok)=>{const m=$('#amsg');m.textContent=t||'';m.classList.toggle('ok',!!ok)};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)};
+const strong=p=>p.length>=10&&/[A-Za-z֐-׿]/.test(p)&&/\d/.test(p);
+const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+
+function heb(e){
+  const c=(e&&(e.code||''))+'',m=(e&&e.message||'')+'',s=e&&e.status;
+  if(c==='invalid_credentials'||/Invalid login credentials/i.test(m))return 'האימייל או הסיסמה שגויים.';
+  if(c==='email_not_confirmed'||/not confirmed/i.test(m))return 'צריך לאשר את כתובת המייל. חפשו את המייל מ-C-NET בתיבת הדואר.';
+  if(s===429||/rate limit|too many/i.test(m+c))return 'יותר מדי ניסיונות. המתינו כמה דקות ונסו שוב.';
+  if(c==='otp_expired'||/expired|invalid.*token|token.*invalid/i.test(m))return 'הקוד שגוי או שפג תוקפו.';
+  if(c==='weak_password'||/weak|password should/i.test(m))return 'הסיסמה חלשה מדי. בחרו סיסמה ארוכה יותר, עם אותיות וספרות.';
+  if(c==='captcha_failed'||/captcha/i.test(m))return 'בדיקת האבטחה נכשלה. נסו שוב.';
+  if(c==='same_password')return 'הסיסמה החדשה זהה לישנה.';
+  if(c==='reauthentication_needed')return 'מטעמי אבטחה צריך להתחבר מחדש לפני שינוי הסיסמה.';
+  if(/mfa|totp|factor/i.test(c+m))return 'הקוד מהאפליקציה שגוי. נסו את הקוד הנוכחי.';
+  if(c==='signup_disabled')return 'ההרשמה סגורה כרגע.';
+  if(e instanceof TypeError||/fetch|network/i.test(m))return 'אין חיבור לשרת. בדקו את החיבור לאינטרנט.';
+  return 'משהו השתבש. נסו שוב.'+(c?' ('+c+')':'');
+}
+
+/* ---------- captcha (Cloudflare Turnstile), only if a site key is configured ---------- */
+let capToken='',capWidget=null;
+function initCaptcha(){
+  if(!Backend.captchaSiteKey)return;
+  window.cnetTurnstileReady=()=>{capWidget=window.turnstile.render('#cap',{sitekey:Backend.captchaSiteKey,language:'he',callback:t=>{capToken=t},'expired-callback':()=>{capToken=''},'error-callback':()=>{capToken=''}})};
+  const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=cnetTurnstileReady';s.async=true;document.head.appendChild(s);
+}
+function needCap(){if(Backend.captchaSiteKey&&!capToken){msg('השלימו את בדיקת האבטחה (מתחת לטופס).');return true}return false}
+function resetCap(){capToken='';if(capWidget!==null&&window.turnstile)window.turnstile.reset(capWidget)}
+
+/* ---------- views ---------- */
+const VIEWS=['login','code','signup','forgot','newpass','mfa','pending'];
+function show(v){
+  for(const x of VIEWS)$('#v-'+x).hidden=x!==v;
+  const tab=['login','code','signup'].includes(v);
+  $('#tabs').hidden=!tab;
+  $('#tabs [data-v=signup]').hidden=!Backend.allowSignupRequests;
+  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);
+  $('#google-wrap').hidden=!tab||!Backend.googleEnabled;
+  $('#cap').hidden=!['login','code','signup','forgot'].includes(v);
+  msg('');
+  const f=$('#v-'+v+' input:not([type=hidden])');if(f)setTimeout(()=>f.focus(),0);
+}
+function lock(view){
+  document.body.classList.add('locked');$('#app').hidden=true;$('#auth').hidden=false;
+  if(started){started=false;CNETApp.stop()}
+  isAdmin=false;$('#adminLink').hidden=true;
+  show(view);
+}
+let started=false,recovery=false,isAdmin=false;
+async function unlock(){
+  document.body.classList.remove('locked');$('#auth').hidden=true;$('#app').hidden=false;
+  try{const u=await Backend.user();$('#whoName').textContent=u.email||''}catch(e){}
+  if(!started){started=true;await CNETApp.start()}
+  touch();
+}
+
+/* one evaluation at a time */
+let queue=Promise.resolve();
+const evaluate=()=>{queue=queue.then(doEvaluate).catch(()=>lock('login'));return queue};
+async function doEvaluate(){
+  const s=await Backend.session();
+  if(!s){if(started||$('#auth').hidden)lock('login');return}
+  if(recovery)return lock('newpass');
+  const a=await Backend.aal();
+  if(a.nextLevel==='aal2'&&a.currentLevel!=='aal2')return lock('mfa');
+  const pr=await Backend.myProfile();
+  if(pr.status!=='approved'){
+    lock('pending');
+    const bl=pr.status==='blocked';
+    $('#pe-title').textContent=bl?'הגישה לחשבון חסומה':'הבקשה ממתינה לאישור';
+    $('#pe-text').textContent=bl?'מנהל המערכת חסם את הגישה לחשבון הזה. לפרטים פנו אליו.':'החשבון שלך נוצר ומחכה לאישור של מנהל המערכת. אחרי האישור אפשר יהיה להיכנס ולהשתמש ב-C-NET.';
+    return;
+  }
+  isAdmin=pr.role==='admin';
+  $('#adminLink').hidden=!isAdmin;
+  await unlock();
+  if(isAdmin)window.CNETAdmin.refreshBadge();
+}
+
+/* ---------- forms ---------- */
+function busy(form,on){for(const b of form.querySelectorAll('button'))b.disabled=on}
+function wire(id,fn){const f=$('#'+id);f.addEventListener('submit',async e=>{e.preventDefault();busy(f,true);msg('');try{await fn(f)}catch(er){msg(heb(er))}finally{busy(f,false)}})}
+
+wire('v-login',async()=>{
+  const em=$('#li-email').value.trim(),pw=$('#li-pass').value;
+  if(!emailOk(em)||!pw)return msg('מלאו אימייל וסיסמה.');
+  if(needCap())return;
+  try{await Backend.signIn(em,pw,capToken)}finally{resetCap()}
+  $('#li-pass').value='';evaluate();
+});
+
+let codeEmail='';
+wire('v-code',async()=>{
+  if($('#co-step2').hidden){
+    const em=$('#co-email').value.trim();if(!emailOk(em))return msg('כתובת המייל לא תקינה.');
+    if(needCap())return;
+    try{await Backend.sendCode(em,capToken)}finally{resetCap()}
+    codeEmail=em;$('#co-step2').hidden=false;$('#co-again').hidden=false;$('#co-email').disabled=true;$('#co-btn').textContent='כניסה';
+    msg('שלחנו קוד ל-'+em+'. הוא בתוקף לזמן קצר.',true);$('#co-code').focus();
+  }else{
+    const code=$('#co-code').value.replace(/\D/g,'');if(code.length<6)return msg('הקלידו את הקוד מהמייל.');
+    await Backend.verifyCode(codeEmail,code);resetCodeForm();evaluate();
+  }
+});
+function resetCodeForm(){$('#co-step2').hidden=true;$('#co-again').hidden=true;$('#co-email').disabled=false;$('#co-code').value='';$('#co-btn').textContent='שליחת קוד'}
+$('#co-again').addEventListener('click',()=>{resetCodeForm();msg('')});
+
+wire('v-signup',async()=>{
+  const nm=$('#su-name').value.trim(),em=$('#su-email').value.trim(),p1=$('#su-pass').value,p2=$('#su-pass2').value;
+  if(nm.length<2)return msg('מלאו שם מלא.');
+  if(!emailOk(em))return msg('כתובת המייל לא תקינה.');
+  if(!strong(p1))return msg('הסיסמה צריכה לפחות 10 תווים, עם אותיות וספרות.');
+  if(p1!==p2)return msg('הסיסמאות לא זהות.');
+  if(!$('#su-ok').checked)return msg('יש לאשר את ההצהרה בתחתית הטופס.');
+  if(needCap())return;
+  let r;try{r=await Backend.signUp(em,p1,capToken,nm,$('#su-note').value.trim())}finally{resetCap()}
+  $('#su-pass').value='';$('#su-pass2').value='';
+  if(r&&r.session)return evaluate();
+  msg('הבקשה נשלחה. שלחנו מייל ל-'+em+': לחצו על הקישור שבו כדי לאמת את הכתובת. אחרי שמנהל המערכת יאשר, תוכלו להיכנס.',true);
+});
+
+wire('v-forgot',async()=>{
+  const em=$('#fo-email').value.trim();if(!emailOk(em))return msg('כתובת המייל לא תקינה.');
+  if(needCap())return;
+  try{await Backend.resetPassword(em,capToken)}finally{resetCap()}
+  msg('אם הכתובת רשומה, נשלח אליה קישור לאיפוס הסיסמה.',true);
+});
+
+wire('v-newpass',async()=>{
+  const p1=$('#np-pass').value,p2=$('#np-pass2').value;
+  if(!strong(p1))return msg('הסיסמה צריכה לפחות 10 תווים, עם אותיות וספרות.');
+  if(p1!==p2)return msg('הסיסמאות לא זהות.');
+  await Backend.updatePassword(p1);recovery=false;$('#np-pass').value='';$('#np-pass2').value='';toast('הסיסמה עודכנה');evaluate();
+});
+
+wire('v-mfa',async()=>{
+  const code=$('#mf-code').value.replace(/\D/g,'');if(code.length!==6)return msg('הקלידו 6 ספרות.');
+  const fs=(await Backend.factors()).filter(f=>f.status==='verified');if(!fs.length)return evaluate();
+  await Backend.verifyTotp(fs[0].id,code);$('#mf-code').value='';evaluate();
+});
+$('#pe-check').addEventListener('click',()=>evaluate());
+$('#pe-out').addEventListener('click',async()=>{await Backend.signOut();lock('login')});
+$('#mf-out').addEventListener('click',async()=>{await Backend.signOut();lock('login')});
+
+for(const b of document.querySelectorAll('#tabs button'))b.addEventListener('click',()=>show(b.dataset.v));
+for(const b of document.querySelectorAll('[data-go]'))b.addEventListener('click',()=>show(b.dataset.go));
+$('#google').addEventListener('click',async()=>{try{await Backend.google()}catch(e){msg(heb(e))}});
+$('#logout').addEventListener('click',async()=>{await Backend.signOut();lock('login')});
+
+/* ---------- idle logout ---------- */
+let last=Date.now();
+const touch=()=>{last=Date.now()};
+for(const ev of ['pointerdown','keydown','wheel','touchstart'])addEventListener(ev,touch,{passive:true});
+setInterval(async()=>{if(started&&Date.now()-last>IDLE_MIN*60000){await Backend.signOut();lock('login');msg('נותקת אחרי '+IDLE_MIN+' דקות ללא פעילות.',true)}},30000);
+
+/* ---------- account & security page (route #account) ---------- */
+window.CNETAccount=async function(m){
+  m.innerHTML='<h1>חשבון ואבטחה</h1><p class="note">טוען…</p>';
+  let u,fs=[];try{u=await Backend.user();fs=(await Backend.factors()).filter(f=>f.status==='verified')}catch(e){m.innerHTML='<div class="empty">'+esc(heb(e))+'</div>';return}
+  const prov=((u.app_metadata&&u.app_metadata.providers)||[]).map(p=>p==='email'?'אימייל':p==='google'?'Google':p).join(', ');
+  m.innerHTML=`<h1>חשבון ואבטחה</h1><p class="lead">${esc(u.email)} · שיטות כניסה: ${esc(prov||'אימייל')}</p>
+  <div class="acc">
+   <section class="panel"><h2>אימות דו-שלבי</h2>
+    ${fs.length?`<p><span class="pill on">פעיל</span> בכל כניסה תתבקשו גם לקוד מאפליקציית האימות.</p><button class="btn g" id="mfa-off" type="button">כיבוי אימות דו-שלבי</button>`
+    :`<p>מומלץ. בנוסף לסיסמה, תתבקשו לקוד מאפליקציה כמו Google Authenticator או Microsoft Authenticator.</p><button class="btn" id="mfa-on" type="button">הפעלה</button>`}
+    <div id="mfa-box"></div></section>
+   <section class="panel"><h2>שינוי סיסמה</h2><form id="cp" novalidate>
+    <label class="f">סיסמה חדשה<input id="cp1" type="password" autocomplete="new-password" dir="ltr"></label>
+    <label class="f">הסיסמה שוב<input id="cp2" type="password" autocomplete="new-password" dir="ltr"></label>
+    <p class="note">לפחות 10 תווים, עם אותיות וספרות. גם מי שנכנס עם Google או קוד יכול להגדיר סיסמה.</p>
+    <button class="btn" type="submit">שמירה</button></form></section>
+   <section class="panel"><h2>מכשירים</h2><p>אם נכנסת ממחשב לא שלך, אפשר לנתק את כל המכשירים בבת אחת. ללא פעילות במשך ${IDLE_MIN} דקות מתבצע ניתוק אוטומטי.</p><button class="btn g" id="all-out" type="button">ניתוק מכל המכשירים</button></section>
+   <section class="panel"><h2>מחיקת הנתונים</h2><p>מוחק את כל החישובים והנושאים שלך. אי אפשר לבטל.</p><button class="btn danger" id="wipe" type="button">מחיקת כל הנתונים שלי</button></section>
+  </div>`;
+  const on=$('#mfa-on'),off=$('#mfa-off');
+  if(on)on.onclick=async()=>{try{const e=await Backend.enrollTotp();
+    $('#mfa-box').innerHTML=`<div class="enroll"><img alt="קוד QR לסריקה באפליקציית האימות" width="180" height="180"><div><p>1. סרקו את הקוד באפליקציית האימות.<br>אין אפשרות לסרוק? הקלידו את המפתח:</p><code id="sec"></code>
+      <form id="mfa-v" novalidate><label class="f">2. הקוד שמופיע באפליקציה<input id="mfa-c" inputmode="numeric" maxlength="6" dir="ltr" class="code"></label><button class="btn" type="submit">אישור והפעלה</button></form></div></div>`;
+    const img=$('#mfa-box img');if(/^data:image\//.test(e.qr))img.src=e.qr;$('#sec').textContent=e.secret;
+    $('#mfa-v').onsubmit=async ev=>{ev.preventDefault();try{await Backend.verifyTotp(e.id,$('#mfa-c').value.replace(/\D/g,''));toast('אימות דו-שלבי הופעל');CNETAccount(m)}catch(er){toast(heb(er))}};
+  }catch(er){toast(heb(er))}};
+  if(off){let armed=false;off.onclick=async()=>{if(!armed){armed=true;off.textContent='ללחוץ שוב לאישור הכיבוי';return}
+    try{for(const f of fs)await Backend.unenroll(f.id);toast('אימות דו-שלבי כובה');CNETAccount(m)}catch(er){toast(heb(er))}}}
+  $('#cp').onsubmit=async ev=>{ev.preventDefault();const p1=$('#cp1').value,p2=$('#cp2').value;
+    if(!strong(p1))return toast('הסיסמה צריכה לפחות 10 תווים, עם אותיות וספרות.');if(p1!==p2)return toast('הסיסמאות לא זהות.');
+    try{await Backend.updatePassword(p1);$('#cp1').value='';$('#cp2').value='';toast('הסיסמה עודכנה')}catch(er){toast(heb(er))}};
+  $('#all-out').onclick=async()=>{try{await Backend.signOutEverywhere()}catch(e){}lock('login');msg('נותקת מכל המכשירים.',true)};
+  let w=false;$('#wipe').onclick=async()=>{if(!w){w=true;$('#wipe').textContent='ללחוץ שוב למחיקה סופית';return}
+    try{await Backend.deleteAllData();toast('כל הנתונים נמחקו');location.hash='dashboard';CNETApp.stop();started=false;await unlock()}catch(er){toast(heb(er))}};
+};
+
+/* ---------- boot ---------- */
+if(!Backend.configured){$('#views').hidden=true;$('#setup').hidden=false;return}
+window.CNETAuth={isAdmin:()=>isAdmin,lock,heb,toast};
+const q=new URLSearchParams(location.search+'&'+location.hash.replace(/^#/,''));
+const urlErr=q.get('error_description');
+if(/type=recovery/.test(location.hash))recovery=true;
+initCaptcha();show(recovery?'newpass':'login');
+Backend.onAuth(ev=>{
+  if(ev==='PASSWORD_RECOVERY')recovery=true;
+  if(location.search.includes('code=')||/access_token|error=/.test(location.hash))history.replaceState(null,'',location.pathname+'#dashboard');
+  evaluate();
+});
+evaluate().then(()=>{if(urlErr)msg(heb({message:urlErr}))});
+})();
